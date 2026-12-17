@@ -409,3 +409,32 @@ def test_nested_inline_ref_expansion() -> None:
                 "additionalProperties": False,
             }
         )
+
+
+def test_tuple_prefix_items_are_made_strict() -> None:
+    from openai.lib._pydantic import _ensure_strict_json_schema
+
+    schema = {
+        "type": "object",
+        "properties": {
+            "pair": {
+                "type": "array",
+                "prefixItems": [
+                    {
+                        "type": "object",
+                        "properties": {
+                            "x": {"type": "integer"},
+                            "y": {"type": "string", "default": None},
+                        },
+                    },
+                    {"type": "integer"},
+                ],
+                "items": False,
+            }
+        },
+    }
+    result = _ensure_strict_json_schema(schema, path=(), root=schema)
+    inner = result["properties"]["pair"]["prefixItems"][0]
+    assert inner["additionalProperties"] is False
+    assert inner["required"] == ["x", "y"]
+    assert "default" not in inner["properties"]["y"]
